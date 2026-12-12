@@ -11,6 +11,7 @@ if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
   sudo sed -E '/^\[options\]/,/^\[[^o]/{
     s/^#?SigLevel[[:space:]]*=.*/SigLevel = Optional/
     s/^#?LocalFileSigLevel[[:space:]]*=.*/LocalFileSigLevel = Optional/
+    s/^#?CheckSpace[[:space:]]*$/#CheckSpace/
   }' /etc/pacman.conf > /tmp/pacman-local.conf
   sudo pacman --config /tmp/pacman-local.conf -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
 fi
