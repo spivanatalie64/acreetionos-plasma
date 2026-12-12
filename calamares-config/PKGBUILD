@@ -1,5 +1,5 @@
 # Maintainer: Natalie <natalie@acreetionos.org>
-pkgname=calamares-config
+pkgname=acreetionos-calamares-config
 pkgver=1.0.0
 pkgrel=1
 pkgdesc="AcreetionOS Calamares configuration with KDE Plasma integration"

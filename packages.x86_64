@@ -167,7 +167,7 @@ kcrash
 # CALAMARES INSTALLER - System installer and dependencies
 ################################################################################
 calamares
-calamares-config
+acreetionos-calamares-config
 kpmcore
 yaml-cpp
 libpwquality

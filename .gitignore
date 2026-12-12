@@ -3,5 +3,7 @@ out/
 ISO/
 *.iso
 *.iso.*
+*.pkg.tar.zst
+repo/
 *.log
 __pycache__/

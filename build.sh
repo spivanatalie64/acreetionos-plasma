@@ -7,6 +7,19 @@ cd "$SCRIPT_DIR" || exit 1
 echo "  :: AcreetionOS-Plasma — Building ISO"
 echo "  :: Output: ${OUTPUT_DIR}"
 if [ -f ./generate-build-info.sh ]; then ./generate-build-info.sh; fi
+
+# ── Build acreetionos-calamares-config package + local repo ───────────────
+echo "  :: Building acreetionos-calamares-config package..."
+if [ -d ./calamares-config ]; then
+  ( cd ./calamares-config && makepkg --noconfirm -Cf ) || true
+  mkdir -p ./repo
+  cp -f ./calamares-config/*.pkg.tar.zst ./repo/ 2>/dev/null || true
+  repo-add ./repo/acreetionos-local.db.tar.zst ./repo/*.pkg.tar.zst 2>/dev/null || true
+  echo "  :: Package repo ready at ./repo/"
+else
+  echo "  ! calamares-config/ not found — skipping package build"
+fi
+
 echo "  :: Cleaning workspace..."
 ./refresh.sh -j 2>/dev/null || true
 echo "  :: Running mkarchiso..."
