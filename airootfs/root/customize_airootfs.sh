@@ -18,8 +18,14 @@ cat > /etc/hosts <<- 'HOSTS_EOF'
 HOSTS_EOF
 
 # Install AcreetionOS Calamares config from bundled package (no repo needed)
+# The package is unsigned, so install with a relaxed-signature config
+# generated on the fly (leaves /etc/pacman.conf untouched).
 if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
-  pacman -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
+  sed -E '/^\[options\]/,/^\[[^o]/{
+    s/^#?SigLevel[[:space:]]*=.*/SigLevel = Optional/
+    s/^#?LocalFileSigLevel[[:space:]]*=.*/LocalFileSigLevel = Optional/
+  }' /etc/pacman.conf > /tmp/pacman-local.conf
+  pacman --config /tmp/pacman-local.conf -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
 fi
 
 echo "customize_airootfs.sh: done"
