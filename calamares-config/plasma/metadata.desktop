@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Service
+X-KDE-PluginInfo-Name=acreetionos
+X-KDE-PluginInfo-Category=Plasma Theme
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-Website=https://acreetionos.org
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+X-Plasma-API=plasma-applet-framework
+X-KDE-PluginInfo-Author=AcreetionOS
+X-KDE-PluginInfo-Email=dev@acreetionos.org
+Icon=preferences-desktop-theme
+Name=AcreetionOS
+Name[en_US]=AcreetionOS
+Comment=AcreetionOS Plasma theme matching the Calamares installer branding
+Comment[en_US]=AcreetionOS Plasma theme matching the Calamares installer branding
