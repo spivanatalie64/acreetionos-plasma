@@ -167,7 +167,8 @@ kcrash
 # CALAMARES INSTALLER - System installer and dependencies
 ################################################################################
 calamares
-acreetionos-calamares-config
+# acreetionos-calamares-config is installed via pacman -U in
+# customize_airootfs.sh and calamares.sh (bundled .pkg.tar.zst, no repo needed)
 kpmcore
 yaml-cpp
 libpwquality

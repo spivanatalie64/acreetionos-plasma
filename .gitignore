@@ -4,6 +4,6 @@ ISO/
 *.iso
 *.iso.*
 *.pkg.tar.zst
-repo/
 *.log
 __pycache__/
+airootfs/root/acreetionos-calamares-config-*.pkg.tar.zst

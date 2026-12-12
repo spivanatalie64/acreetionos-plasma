@@ -16,4 +16,10 @@ cat > /etc/hosts <<- 'HOSTS_EOF'
 ::1         localhost
 127.0.1.1   acreetionos-live.localdomain acreetionos-live
 HOSTS_EOF
+
+# Install AcreetionOS Calamares config from bundled package (no repo needed)
+if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
+  pacman -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
+fi
+
 echo "customize_airootfs.sh: done"
