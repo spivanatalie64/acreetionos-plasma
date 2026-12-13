@@ -15,4 +15,4 @@ if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
   }' /etc/pacman.conf > /tmp/pacman-local.conf
   sudo pacman --config /tmp/pacman-local.conf -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
 fi
-exec calamares -d8 > /root/calamares.log 2>&1
+exec calamares > /root/calamares.log 2>&1
