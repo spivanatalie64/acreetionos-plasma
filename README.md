@@ -15,6 +15,21 @@ cd acreetionos-plasma
 ISO lands in `./ISO/`. CI builds weekly and on push, then publishes a GitHub
 release with the ISO asset.
 
+`build.sh` is the single build entry point (it cleans the workspace, builds
+the calamares-config package, and runs `mkarchiso` itself — there are no
+separate `refresh.sh`/`mkarchiso.sh` wrappers). It exits non-zero on any
+failure and only succeeds when an ISO exists. Common options:
+
+```bash
+./build.sh --help            # all flags
+./build.sh --dry-run         # print the build plan, execute nothing
+./build.sh --no-clean        # reuse ./work (faster dev builds)
+./build.sh -o /srv/isos      # output dir (or OUTPUT_DIR=...)
+```
+
+mkarchiso needs root: run under `sudo` (passwordless) or in a privileged
+container, as CI does.
+
 ## Layout
 
 | Path | Purpose |
