@@ -100,6 +100,27 @@ abspath() {
   esac
 }
 
+# canon_path PATH — canonical form for comparison and deletion: symlinks
+# resolved for existing components, `.`/`..` collapsed, trailing slashes
+# gone. The rm guard must compare canonical forms, or `--work-dir
+# "$HOME/"` sails past an exact-string check for "$HOME" and deletes the
+# home directory. realpath -m never touches the filesystem for missing
+# tails, so not-yet-created work/output dirs canonicalise fine.
+canon_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    realpath -m -- "$1"
+  else
+    # Fallback (no coreutils realpath): strip trailing slashes only. `..`
+    # forms won't collapse, but the ancestor checks below still refuse the
+    # plain dangerous spellings this fallback can see.
+    local p="$1"
+    while [ "${#p}" -gt 1 ]; do
+      case "$p" in */) p="${p%/}" ;; *) break ;; esac
+    done
+    printf '%s' "$p"
+  fi
+}
+
 parse_args() {
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -118,9 +139,11 @@ parse_args() {
       *)                  printf 'build.sh: unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
   done
-  OUTPUT_DIR="$(abspath "$OUTPUT_DIR")"
-  WORK_DIR="$(abspath "$WORK_DIR")"
-  PACMAN_CONF="$(abspath "$PACMAN_CONF")"
+  # Canonicalise now, before anything compares or deletes these paths, so
+  # the exact string that gets checked is the exact string that gets used.
+  OUTPUT_DIR="$(canon_path "$(abspath "$OUTPUT_DIR")")"
+  WORK_DIR="$(canon_path "$(abspath "$WORK_DIR")")"
+  PACMAN_CONF="$(canon_path "$(abspath "$PACMAN_CONF")")"
 }
 
 # guard_rm_target PATH — refuse to rm -rf anything catastrophic. refresh.sh
@@ -128,11 +151,22 @@ parse_args() {
 # from; an automated script must never let a mistyped --work-dir take out
 # a home directory or a filesystem root.
 guard_rm_target() {
-  local target="$1"
-  case "$target" in
-    ""|"/"|"$HOME"|"$SCRIPT_DIR")
-      die "refusing to remove dangerous path: '${target}'" ;;
-  esac
+  local target protected
+  target="$(canon_path "$1")"
+  [ -n "$target" ] || die "refusing to remove empty path"
+  # Refuse the protected dirs themselves AND any ancestor of them: rm -rf
+  # on /home deletes $HOME too. Descendants stay fine — the normal
+  # $SCRIPT_DIR/work is below $SCRIPT_DIR, not above it.
+  for protected in "/" "$HOME" "$SCRIPT_DIR"; do
+    protected="$(canon_path "$protected")"
+    if [ "$target" = "/" ] || [ "$target" = "$protected" ]; then
+      die "refusing to remove dangerous path: '${1}' (canonical: ${target})"
+    fi
+    case "$protected" in
+      "$target"/*)
+        die "refusing to remove '${1}': ancestor of protected path ${protected}" ;;
+    esac
+  done
 }
 
 # clean_workspace — the old refresh.sh, inlined. Only the work dir and the
@@ -243,13 +277,18 @@ preflight() {
   fi
 }
 
-# find_iso — newest ISO matching the profile's iso_name in the output dir.
-# iso_name is AcreetionOS-Plasma (profiledef.sh); match it the way the old
-# script did, newest first so a stale ISO from an earlier run cannot be
-# mistaken for this build's output.
+# find_iso MARKER — newest ISO matching the profile's iso_name that is
+# NEWER than MARKER (a timestamp file touched just before mkarchiso runs).
+# iso_name is AcreetionOS-Plasma (profiledef.sh). The marker is the point:
+# without it, a stale ISO from an earlier run sitting in OUTPUT_DIR would
+# satisfy this check when mkarchiso fails before writing anything, and the
+# build would "succeed" by checksuming somebody else's old artifact. The
+# old refresh.sh deleted ISO/ up front, which masked exactly this.
 find_iso() {
+  local marker="$1"
   [ -d "$OUTPUT_DIR" ] || return 0
   find "$OUTPUT_DIR" -maxdepth 1 -name 'AcreetionOS-Plasma*.iso' -type f -size +0c \
+    -newer "$marker" \
     -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-
 }
 
@@ -268,9 +307,13 @@ main() {
   # so warn-and-continue here rather than fail an ISO over a text file.
   if [ -f "${PROFILE_DIR}/generate-build-info.sh" ]; then
     if [ "$DRY_RUN" -eq 1 ]; then
-      printf '  + %s\n' "${PROFILE_DIR}/generate-build-info.sh"
+      printf '  + (cd %s && ./generate-build-info.sh)\n' "$PROFILE_DIR"
     else
-      "${PROFILE_DIR}/generate-build-info.sh" \
+      # generate-build-info.sh reads git state and writes
+      # airootfs/etc/acreetion-build relative to the CALLER's cwd — run it
+      # from the profile dir or a build launched elsewhere stamps the
+      # wrong tree (the old script cd'd here first; this one doesn't).
+      ( cd "$PROFILE_DIR" && ./generate-build-info.sh ) \
         || warn "generate-build-info.sh failed — continuing without build stamp"
     fi
   fi
@@ -307,12 +350,20 @@ main() {
     return 0
   fi
 
+  # Freshness marker for find_iso: touched after cleanup, before
+  # mkarchiso, so only ISOs this invocation creates or replaces count.
+  run mkdir -p "$WORK_DIR"
+  local iso_marker
+  iso_marker="$(mktemp "${WORK_DIR}/.iso-build-start.XXXXXX")" \
+    || die "cannot create freshness marker in ${WORK_DIR}"
+
   set +e
   "${MKARCHISO_PREFIX[@]}" mkarchiso "${mk_args[@]}"
   mk_status=$?
   set -e
 
-  iso="$(find_iso)"
+  iso="$(find_iso "$iso_marker")"
+  rm -f -- "$iso_marker"
   if [ -z "$iso" ]; then
     die "mkarchiso exited ${mk_status} and produced no ISO in ${OUTPUT_DIR}"
   fi
