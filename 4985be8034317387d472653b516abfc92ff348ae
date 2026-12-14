@@ -1,0 +1,1 @@
+Why: review findings on f31f6ab were real — trailing-slash $HOME bypassed the rm guard, a stale ISO in ISO/ could satisfy a failed build, and generate-build-info.sh inherited the caller's cwd. Canonicalise before compare/delete, gate ISO discovery on a pre-build marker, run the stamp generator from PROFILE_DIR. Refs #8
