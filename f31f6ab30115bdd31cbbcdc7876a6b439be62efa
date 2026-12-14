@@ -1,0 +1,7 @@
+Why: refresh.sh and mkarchiso.sh were one-liner wrappers, and old build.sh
+masked every failure with '|| true' + no set -e, so CI could pass with no
+ISO. Worse, in the privileged CI container makepkg refuses root, so the
+calamares-config package silently never shipped. New build.sh is the only
+entry point: fails loud, succeeds only with an ISO on disk, builds the
+package as nobody under root, label only from profiledef.sh. Defaults
+unchanged; build.yml untouched. Refs #8
