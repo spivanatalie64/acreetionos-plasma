@@ -1,0 +1,1 @@
+Why: CI lint red on master before this PR (calamares.sh SC2144/SC2024; launch.sh was saved HTML, SC1073). Fixes are behaviour-preserving; launch.sh restored from the upstream repo whose page was saved. Separate commit from the #8 work so it can be dropped independently. Refs #10
