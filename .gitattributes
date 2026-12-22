@@ -1,0 +1,17 @@
+# why: core.autocrlf=true on the build host (and any Windows checkout) checks the
+# tree out CRLF, and local_server_build tars the working tree to the build server —
+# CRLF bash then dies on `line 4: $'\r': command not found`. Pin the repo to LF so
+# the checkout conversion can't reintroduce CRLF, whatever the machine's git config.
+* text=auto eol=lf
+
+# scripts and configs that get executed or parsed by shell/mkarchiso in the ISO
+*.sh text eol=lf
+*.conf text eol=lf
+*.cfg text eol=lf
+
+# binaries: never let git try to normalize line endings in these
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.img binary
