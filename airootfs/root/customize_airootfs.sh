@@ -20,7 +20,7 @@ HOSTS_EOF
 # Install AcreetionOS Calamares config from bundled package (no repo needed)
 # The package is unsigned, so install with a relaxed-signature config
 # generated on the fly (leaves /etc/pacman.conf untouched).
-if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
+if ls /root/acreetionos-calamares-config-*.pkg.tar.zst 1>/dev/null 2>&1; then
   sed -E '/^\[options\]/,/^\[[^o]/{
     s/^#?SigLevel[[:space:]]*=.*/SigLevel = Optional/
     s/^#?LocalFileSigLevel[[:space:]]*=.*/LocalFileSigLevel = Optional/
@@ -28,5 +28,15 @@ if [ -f /root/acreetionos-calamares-config-*.pkg.tar.zst ]; then
   }' /etc/pacman.conf > /tmp/pacman-local.conf
   pacman --config /tmp/pacman-local.conf -U /root/acreetionos-calamares-config-*.pkg.tar.zst --noconfirm --overwrite '*'
 fi
+
+# Build the acreetion-video plymouth plugin against the exact plymouth/ffmpeg
+# libs in this root so a libavcodec update cannot break the boot splash.
+# (Ported from the main acreetionos profile for feature parity.)
+make -C /usr/share/plymouth/themes/acreetion/plugin
+
+# Regenerate initramfs explicitly — the mkinitcpio post-transaction hook
+# segfaults in the pacstrap chroot, so we run it here via arch-chroot
+# where /proc, /sys, and /dev are properly mounted. (Same reason as main.)
+mkinitcpio -p linux
 
 echo "customize_airootfs.sh: done"
