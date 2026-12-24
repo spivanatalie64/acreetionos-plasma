@@ -11,7 +11,12 @@ if [ -f ./generate-build-info.sh ]; then ./generate-build-info.sh; fi
 # ── Build acreetionos-calamares-config package ────────────────────────────
 echo "  :: Building acreetionos-calamares-config package..."
 if [ -d ./calamares-config ]; then
-  ( cd ./calamares-config && makepkg --noconfirm -Cf ) || true
+  # --config ./makepkg.conf: pin the optimization level to the one LCOS builds
+  # at (meson --buildtype=release = -O3, -Dstrip=true) instead of whatever
+  # makepkg falls back to on the build host. The calamares-config package is
+  # arch=any data today, but the profile is what compiles anything we add
+  # later, and CI (archlinux:latest) has no tuned /etc/makepkg.conf.
+  ( cd ./calamares-config && makepkg --config "${SCRIPT_DIR}/makepkg.conf" --noconfirm -Cf ) || true
   # Copy the built package into airootfs/root/ so customize_airootfs.sh and
   # calamares.sh can install it offline (pacman -U, no repo needed).
   mkdir -p ./airootfs/root
