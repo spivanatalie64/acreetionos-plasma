@@ -22,6 +22,7 @@ release with the ISO asset.
 | `profiledef.sh` | Edition metadata |
 | `packages.x86_64` | Static package list |
 | `pacman.conf` | Standard Arch mirrors |
+| `makepkg.conf` | Build flags for this edition: `-O3`, stripped, no debug (LCOS release level). Same file lives at `airootfs/etc/makepkg.conf` |
 | `airootfs/` | Live-environment overlay (DM, configs) |
 | `.github/workflows/` | CI: ISO build + lint + release |
 
